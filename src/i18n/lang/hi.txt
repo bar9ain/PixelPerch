@@ -691,3 +691,4 @@ The others wait their turn	बाकी अपनी बारी का इं�
 The playlist can't be read	प्लेलिस्ट पढ़ी नहीं जा सकती
 The video couldn't be joined	वीडियो जोड़ा नहीं जा सका
 Videos from playlists need ffmpeg, e.g. winget install ffmpeg	प्लेलिस्ट के वीडियो के लिए ffmpeg चाहिए, जैसे winget install ffmpeg
+Download finished	डाउनलोड पूरा हुआ

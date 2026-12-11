@@ -691,3 +691,4 @@ The others wait their turn	나머지는 차례를 기다립니다
 The playlist can't be read	재생 목록을 읽을 수 없습니다
 The video couldn't be joined	동영상을 합칠 수 없습니다
 Videos from playlists need ffmpeg, e.g. winget install ffmpeg	재생 목록 동영상에는 ffmpeg가 필요합니다(예: winget install ffmpeg)
+Download finished	다운로드 완료

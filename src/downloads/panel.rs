@@ -676,7 +676,12 @@ impl Panel for DownloadsPanel {
                         i.dest = engine::move_to(at, &chosen).unwrap_or_else(|_| at.clone());
                         i.got = i.got.max(i.total);
                         i.stage = Stage::Done;
+                        let name = i.dest.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                         self.fresh |= !open;
+                        // Seen in the list already when the tab is open.
+                        if !open {
+                            self.popups.push(PopupKind::Downloaded { name });
+                        }
                     }
                     Err(t) => i.stage = Stage::Failed(*t),
                 }

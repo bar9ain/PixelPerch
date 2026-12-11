@@ -124,6 +124,7 @@ Display
 Document
 Done
 Download
+Download finished
 Download the copied link
 Downloads
 Drag all

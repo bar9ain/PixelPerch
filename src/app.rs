@@ -252,6 +252,14 @@ fn link_of_popup(popup: Option<&PopupKind>) -> Option<&str> {
     }
 }
 
+/// The tab a click on `popup` opens: a finished download's.
+fn tab_of_popup(popup: Option<&PopupKind>) -> Option<PanelId> {
+    match popup {
+        Some(PopupKind::Downloaded { .. }) => Some(PanelId::Downloads),
+        _ => None,
+    }
+}
+
 fn panel_ids(cfg: &Config) -> Vec<PanelId> {
     // The dock's battery opens Windows' quick settings instead.
     let windows_quick = cfg.taskbar.enabled && cfg.taskbar.battery == crate::config::BatteryOpens::Windows;
@@ -615,7 +623,7 @@ impl App {
         let current = self.popups.current(now);
         // A notification can be clicked to open its app; the rest let
         // clicks through to what is under them.
-        let clickable = app_of_popup(current).is_some() || link_of_popup(current).is_some();
+        let clickable = app_of_popup(current).is_some() || current.is_some_and(PopupKind::waits_for_click);
         let showing = current.map(PopupKind::size);
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
@@ -1332,6 +1340,15 @@ impl App {
             }
             return;
         }
+        // A popup made to be clicked stays under the pointer, a little
+        // after it too, instead of the island opening over it.
+        if self.size.is_popup() && self.popups.current(now).is_some_and(PopupKind::waits_for_click) {
+            self.dwell.update(false, now, delay);
+            if inside {
+                self.popups.hold(now + POPUP_LINGER_MS);
+            }
+            return;
+        }
         if self.dwell.update(inside, now, delay) {
             self.pick_first_tab();
             let ids: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
@@ -1743,6 +1760,14 @@ impl App {
                     self.open_tab(PanelId::Downloads);
                     return Some(LRESULT(0));
                 }
+                if let Some(id) = tab_of_popup(self.popups.current(Self::now_ms())) {
+                    self.waiting.extend(self.popups.clear());
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
+                    }
+                    self.open_tab(id);
+                    return Some(LRESULT(0));
+                }
                 if let Some(id) = app_of_popup(self.popups.current(Self::now_ms())).map(str::to_owned) {
                     // Checked and opened as a shell item, never as a command line.
                     crate::taskbar::pins::launch_app(&id);
@@ -1887,6 +1912,8 @@ pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
 
 /// How long the notch, opened from the dock, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
+/// How long a popup made to be clicked stays after the pointer left it.
+const POPUP_LINGER_MS: u64 = 1_500;
 
 /// Whether an island opened from the dock is still waiting for the pointer.
 fn held_open(until: Option<u64>, now: u64) -> bool {

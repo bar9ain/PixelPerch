@@ -691,3 +691,4 @@ The others wait their turn	其他文件排队等待
 The playlist can't be read	无法读取播放列表
 The video couldn't be joined	无法合并视频
 Videos from playlists need ffmpeg, e.g. winget install ffmpeg	播放列表视频需要 ffmpeg，例如 winget install ffmpeg
+Download finished	下载完成

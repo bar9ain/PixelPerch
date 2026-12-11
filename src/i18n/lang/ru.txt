@@ -691,3 +691,4 @@ The others wait their turn	Остальные ждут своей очереди
 The playlist can't be read	Не удаётся прочитать плейлист
 The video couldn't be joined	Не удалось собрать видео
 Videos from playlists need ffmpeg, e.g. winget install ffmpeg	Для видео из плейлистов нужен ffmpeg, например winget install ffmpeg
+Download finished	Загрузка завершена

@@ -691,3 +691,4 @@ The others wait their turn	ほかは順番待ちになります
 The playlist can't be read	プレイリストを読み取れません
 The video couldn't be joined	動画を結合できませんでした
 Videos from playlists need ffmpeg, e.g. winget install ffmpeg	プレイリストの動画には ffmpeg が必要です（例：winget install ffmpeg）
+Download finished	ダウンロード完了

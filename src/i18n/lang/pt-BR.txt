@@ -691,3 +691,4 @@ The others wait their turn	Os outros esperam a vez
 The playlist can't be read	Não dá para ler a playlist
 The video couldn't be joined	Não foi possível juntar o vídeo
 Videos from playlists need ffmpeg, e.g. winget install ffmpeg	Vídeos de playlists precisam do ffmpeg, ex.: winget install ffmpeg
+Download finished	Download concluído

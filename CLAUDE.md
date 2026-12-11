@@ -340,7 +340,9 @@ A ranged request that gets 200 means the file changed: it is not mixed. `hls.rs`
 fetches a playlist's segments into `name.hls\` and has ffmpeg join them (found
 on `PATH` or where winget, scoop and Chocolatey put it); separate audio or byte
 ranges let ffmpeg read the playlist itself. `panel.rs` draws, and offers a
-copied link with a popup (`PopupKind::Link`; never for private copies). The
+copied link with a popup (`PopupKind::Link`; never for private copies) and a
+finished file with another (`Downloaded`). Both `waits_for_click`: the pointer
+over them holds them (`PopupQueue::hold`) instead of opening the island. The
 list lives in memory only; an unfinished file and its ledger are removed when
 its row is (`Drop for Item`), also when the tab is switched off. Settings:
 `[downloads] files`, `connections`, `offer_links`.

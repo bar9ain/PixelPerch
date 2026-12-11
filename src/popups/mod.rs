@@ -32,12 +32,15 @@ pub enum PopupKind {
     Note { glyph: char, title: String, detail: String },
     /// A web link was copied: a click downloads it.
     Link { url: String },
+    /// A download has finished: a click opens the Downloads tab.
+    Downloaded { name: String },
 }
 
 const ERROR_MS: u64 = 5000;
 const TIMER_MS: u64 = 8000;
 const REMINDER_MS: u64 = 12_000;
 const LONG_MS: u64 = 3000;
+const DOWNLOADED_MS: u64 = 6000;
 
 impl PopupKind {
     /// How long this kind shows; `configured` is `popups.duration_ms`.
@@ -46,6 +49,7 @@ impl PopupKind {
             PopupKind::Error(_) => ERROR_MS,
             PopupKind::Timer { .. } => TIMER_MS,
             PopupKind::Link { .. } => crate::downloads::OFFER_MS,
+            PopupKind::Downloaded { .. } => DOWNLOADED_MS,
             PopupKind::Reminder { .. } => REMINDER_MS,
             PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
             _ => configured,
@@ -56,7 +60,7 @@ impl PopupKind {
     pub fn size(&self) -> SizeClass {
         match self {
             PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) | PopupKind::Caps(_) => SizeClass::Level,
-            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Link { .. } => {
+            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Link { .. } | PopupKind::Downloaded { .. } => {
                 SizeClass::Popup
             },
         }
@@ -65,6 +69,12 @@ impl PopupKind {
     /// Windows has a popup of its own for it.
     pub fn doubles_windows(&self) -> bool {
         matches!(self, PopupKind::Volume { .. } | PopupKind::Brightness(_))
+    }
+
+    /// Made to be clicked: the pointer over it keeps it, and doesn't open
+    /// the island in its place.
+    pub fn waits_for_click(&self) -> bool {
+        matches!(self, PopupKind::Link { .. } | PopupKind::Downloaded { .. })
     }
 
     /// Waits until it can be seen, when the island is hidden or open.
@@ -123,6 +133,14 @@ impl PopupQueue {
         self.showing.as_ref().map(|(_, d)| *d)
     }
 
+    /// Keeps the showing popup at least until `until`: one under the pointer,
+    /// about to be clicked, doesn't go away.
+    pub fn hold(&mut self, until: u64) {
+        if let Some((_, deadline)) = &mut self.showing {
+            *deadline = (*deadline).max(until);
+        }
+    }
+
     /// Empties it; those that hadn't shown yet and must be seen come back.
     pub fn clear(&mut self) -> Vec<PopupKind> {
         self.showing = None;
@@ -178,6 +196,7 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
         PopupKind::Notification { app, title, .. } => ('\u{EA8F}', app.clone(), title.clone(), None),
         PopupKind::Note { glyph, title, detail } => (*glyph, title.clone(), detail.clone(), None),
         PopupKind::Link { url } => ('\u{E896}', tr("Download the copied link").into(), url.clone(), None),
+        PopupKind::Downloaded { name } => ('\u{E930}', tr("Download finished").into(), name.clone(), None),
     };
     let muted = matches!(k, PopupKind::Volume { muted: true, .. });
     PopupContent { glyph, title, detail, level, muted }
@@ -210,7 +229,11 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind) {
         return draw_small(p, r, &c);
     }
     let theme = p.theme.clone();
-    let accent = if matches!(k, PopupKind::Error(_)) { Rgba(0xFF, 0x6B, 0x6B, 0xFF) } else { theme.accent };
+    let accent = match k {
+        PopupKind::Error(_) => Rgba(0xFF, 0x6B, 0x6B, 0xFF),
+        PopupKind::Downloaded { .. } => Rgba(0x4A, 0xD6, 0x6D, 0xFF),
+        _ => theme.accent,
+    };
     let tile = RectF { x: r.x + 12.0, y: r.y + (r.h - 40.0) / 2.0, w: 40.0, h: 40.0 };
     p.round_rect(tile, 12.0, Rgba(accent.0, accent.1, accent.2, 0x2E));
     p.icon(c.glyph, tile, 18.0, accent);
@@ -233,6 +256,34 @@ mod tests {
         assert_eq!((c.title.as_str(), c.detail.as_str(), c.level), ("Volume", "42%", Some(0.42)));
         let m = popup_content(&PopupKind::Volume { level: 0.42, muted: true });
         assert_eq!((m.glyph, m.detail.as_str()), ('\u{E74F}', "Muted"));
+    }
+
+    #[test]
+    fn a_held_popup_stays_while_it_is_pointed_at() {
+        let mut q = PopupQueue::default();
+        q.push(PopupKind::Link { url: "https://a/b.zip".into() }, 0, 1500);
+        q.hold(20_000);
+        assert!(q.current(10_000).is_some(), "past its own time, still held");
+        q.hold(5_000);
+        assert_eq!(q.deadline(), Some(20_000), "a hold never shortens it");
+        assert!(q.current(20_000).is_none());
+    }
+
+    /// The popups of the Downloads tab, to look at.
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn look_download_popups() {
+        let at = RectF { x: 0.0, y: 0.0, w: 404.0, h: 60.0 };
+        let done = PopupKind::Downloaded { name: "Holiday film 4K.mkv".into() };
+        crate::ui::painter::shot::take("look-popup-downloaded", 404, 60, |p| draw(p, at, &done));
+        let link = PopupKind::Link { url: "https://example.com/files/a-very-long-name-of-a-file.zip".into() };
+        crate::ui::painter::shot::take("look-popup-link", 404, 60, |p| draw(p, at, &link));
+    }
+
+    #[test]
+    fn a_finished_download_shows_its_name() {
+        let c = popup_content(&PopupKind::Downloaded { name: "movie.mkv".into() });
+        assert_eq!((c.title.as_str(), c.detail.as_str()), ("Download finished", "movie.mkv"));
     }
 
     #[test]

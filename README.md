@@ -159,7 +159,8 @@ the top says what dragging out does:
 Paste a link (**Paste**, or Ctrl+V in the field and Enter) and it starts at
 once, into your Downloads folder. Copy a link anywhere else and a small popup
 offers to download it; a click on it does (Settings, Downloads, can switch that
-off). A file is fetched in pieces of 16 MB over several connections when the
+off). The popup stays while the pointer is on it. When a file is done while the
+tab is closed, a popup with its name says so; a click opens the tab. A file is fetched in pieces of 16 MB over several connections when the
 server allows it, and the bar shows each part. How many files come at once (2)
 and how many connections each may use (8) are in Settings. Pause, go on, try
 again, rename or remove a file with the buttons on its row; click a finished one
