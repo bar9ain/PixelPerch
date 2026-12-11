@@ -636,3 +636,43 @@ Without it, the strip lights up only under the pointer	Sans elle, la bande ne s'
 Volume with the wheel	Volume à la molette
 Scroll over the dock to turn the volume	Faites défiler sur le dock pour régler le volume
 End task	Fin de tâche
+Downloads	Téléchargements
+Download	Télécharger
+Paste	Coller
+Paste or type a link	Collez ou tapez un lien
+Paste a link to download it	Collez un lien pour le télécharger
+Files go to your Downloads folder, over several connections at once	Les fichiers vont dans votre dossier Téléchargements, par plusieurs connexions à la fois
+Clear finished	Effacer les terminés
+{} done	{} terminé(s)
+{} in progress	{} en cours
+{} left	encore {}
+{} of {}	{} sur {}
+Done	Terminé
+Waiting	En attente
+Looking at the link…	Examen du lien…
+Unknown size	Taille inconnue
+A large file	Un gros fichier
+An app: only if you trust where it is from	Une app : seulement si vous faites confiance à sa source
+There is no link to paste	Aucun lien à coller
+That is not a web link	Ce n'est pas un lien web
+The server can't be reached	Le serveur est injoignable
+The file isn't there	Le fichier n'est pas là
+The server doesn't allow it	Le serveur ne le permet pas
+The server had a problem	Le serveur a eu un problème
+The file couldn't be saved	Le fichier n'a pas pu être enregistré
+The file changed on the server	Le fichier a changé sur le serveur
+Archive	Archive
+Disk image	Image disque
+Program	Programme
+Installer	Programme d'installation
+PDF document	Document PDF
+Document	Document
+Spreadsheet	Feuille de calcul
+Presentation	Présentation
+Video	Vidéo
+Audio	Audio
+Picture	Image
+Font	Police
+Android app	App Android
+Torrent	Torrent
+File	Fichier

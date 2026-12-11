@@ -636,3 +636,43 @@ Without it, the strip lights up only under the pointer	オフにすると、ポ�
 Volume with the wheel	ホイールで音量調節
 Scroll over the dock to turn the volume	ドックの上でスクロールして音量を変えます
 End task	タスクの終了
+Downloads	ダウンロード
+Download	ダウンロード
+Paste	貼り付け
+Paste or type a link	リンクを貼り付けるか入力
+Paste a link to download it	リンクを貼り付けてダウンロード
+Files go to your Downloads folder, over several connections at once	ファイルは「ダウンロード」フォルダーに、複数の接続で同時に保存されます
+Clear finished	完了分を消去
+{} done	{} 件完了
+{} in progress	{} 件進行中
+{} left	残り {}
+{} of {}	{} / {}
+Done	完了
+Waiting	待機中
+Looking at the link…	リンクを確認中…
+Unknown size	サイズ不明
+A large file	大きなファイル
+An app: only if you trust where it is from	アプリです：入手元を信頼できる場合のみ
+There is no link to paste	貼り付けるリンクがありません
+That is not a web link	Web のリンクではありません
+The server can't be reached	サーバーに接続できません
+The file isn't there	ファイルがありません
+The server doesn't allow it	サーバーが許可していません
+The server had a problem	サーバーで問題が発生しました
+The file couldn't be saved	ファイルを保存できませんでした
+The file changed on the server	サーバー上のファイルが変わりました
+Archive	アーカイブ
+Disk image	ディスクイメージ
+Program	プログラム
+Installer	インストーラー
+PDF document	PDF 文書
+Document	文書
+Spreadsheet	スプレッドシート
+Presentation	プレゼンテーション
+Video	動画
+Audio	オーディオ
+Picture	画像
+Font	フォント
+Android app	Android アプリ
+Torrent	Torrent
+File	ファイル

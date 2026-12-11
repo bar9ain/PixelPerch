@@ -5,7 +5,7 @@
 use windows::Foundation::Uri;
 use windows::Storage::Streams::{DataReader, InputStreamOptions};
 use windows::Web::Http::Filters::{HttpBaseProtocolFilter, HttpCacheReadBehavior, HttpCacheWriteBehavior, HttpCookieUsageBehavior};
-use windows::Web::Http::{HttpClient, HttpCompletionOption, HttpResponseMessage};
+use windows::Web::Http::{HttpClient, HttpCompletionOption, HttpMethod, HttpRequestMessage, HttpResponseMessage};
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::core::{HSTRING, Result};
 
@@ -37,6 +37,16 @@ impl Net {
     fn get(&self, url: &str) -> Result<Option<HttpResponseMessage>> {
         let resp = self.0.GetAsync(&Uri::CreateUri(&HSTRING::from(url))?)?.join()?;
         Ok(resp.IsSuccessStatusCode()?.then_some(resp))
+    }
+
+    /// Asks for `url`, or for the bytes `range` names (`bytes=0-99`), and
+    /// gives the answer as soon as its headers are in, whatever its status.
+    pub fn headers(&self, url: &str, range: Option<&str>) -> Result<HttpResponseMessage> {
+        let req = HttpRequestMessage::Create(&HttpMethod::Get()?, &Uri::CreateUri(&HSTRING::from(url))?)?;
+        if let Some(r) = range {
+            req.Headers()?.TryAppendWithoutValidation(&HSTRING::from("Range"), &HSTRING::from(r))?;
+        }
+        self.0.SendRequestWithOptionAsync(&req, HttpCompletionOption::ResponseHeadersRead)?.join()
     }
 
     pub fn json(&self, url: &str) -> Result<Option<serde_json::Value>> {

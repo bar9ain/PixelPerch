@@ -3,6 +3,7 @@
 0 min
 1 event
 7 days
+A large file
 A note before events
 A thin strip at the end of the dock
 AI
@@ -17,6 +18,8 @@ All day
 Allow it in Windows Settings › Privacy & security › Notifications
 Alt+Space
 Always
+An app: only if you trust where it is from
+Android app
 Animation speed
 Anime
 App
@@ -25,7 +28,9 @@ Apps
 Apps listed in the Task Manager tab
 Apps on each screen
 Apps, Windows settings and your files, by name
+Archive
 Area
+Audio
 Auto
 Auto-hide
 Background
@@ -57,6 +62,7 @@ City
 Clear
 Clear all
 Clear all?
+Clear finished
 Clear sky
 Clear unpinned?
 Clear?
@@ -110,7 +116,12 @@ Default apps
 Delete it?
 Delete settings and history too
 Disconnect
+Disk image
 Display
+Document
+Done
+Download
+Downloads
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
 Drive {}
@@ -129,8 +140,10 @@ Events from the calendars you use
 Every screen
 Extend
 Fetched from LRCLIB using only the song title and artist
+File
 File shelf
 Files
+Files go to your Downloads folder, over several connections at once
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).
 Floating
 Floating shape only
@@ -140,6 +153,7 @@ Folder with 1 item
 Folder with 10,000 items or more
 Folder with {} items
 Follow mouse
+Font
 Fonts
 For the weather in the Widgets tab
 Force end
@@ -187,6 +201,7 @@ Install
 Install and restart
 Install update
 Installed apps
+Installer
 Installing. Windows asks for your permission for notifications…
 Installing…
 Into Word it needs Office or LibreOffice
@@ -223,6 +238,7 @@ Loading controls…
 Location
 Lock screen
 Look for updates
+Looking at the link…
 Looking outside…
 Looking…
 Looking… Windows may ask for your location first
@@ -340,15 +356,20 @@ Opens Windows' search
 Opens the Search tab from any app
 Over maximised windows
 PC screen only
+PDF document
 Paired
 Partly cloudy
+Paste
+Paste a link to download it
 Paste link
 Paste on click
+Paste or type a link
 Pause notch
 Paused
 Permission wasn't given
 Photos
 Pick an area or a window, from any app
+Picture
 Pin to taskbar
 Pinned items are always kept
 PixelPerch Settings
@@ -364,10 +385,12 @@ PixelPerch's own dock
 Popup time
 Popups
 Power and battery
+Presentation
 Press Enter to save
 Preview files with Space
 Printers and scanners
 Privacy and security
+Program
 Project
 Project page
 Push the pointer against the edge to bring the dock back
@@ -434,6 +457,7 @@ Sound output
 Space
 Space between an island dock and the screen edge
 Speakers
+Spreadsheet
 Start
 Start settings
 Start with Windows
@@ -463,6 +487,7 @@ That file can't be read
 That file has a password
 That file has no name
 That folder can't be written to
+That is not a web link
 That isn't a calendar link: copy the link first, then press Paste link.
 That kind of file can't be converted
 That link gives a web page, not a calendar: copy the secret (iCal) address.
@@ -470,10 +495,16 @@ That picture couldn't be written
 That time is over
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
+The file changed on the server
+The file couldn't be saved
+The file isn't there
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
 The notch already shows the time when nothing is playing
 The picture service didn't answer
+The server can't be reached
+The server doesn't allow it
+The server had a problem
 The shelf is full
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
@@ -483,6 +514,7 @@ Theme
 Theme, shape and size of the island
 Themes
 Then go to another folder or app and drag them out again
+There is no link to paste
 There is no room for the pictures
 There is no room to work in
 There is no update
@@ -509,6 +541,7 @@ Today's
 Tomorrow
 Tools
 Top
+Torrent
 Touchpad
 Town or city
 Troubleshoot
@@ -521,6 +554,7 @@ Turn on the color filter shortcut in Settings once
 Type your town to see it here
 Typing
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
+Unknown size
 Unknown title
 Unpin from taskbar
 Unread badges
@@ -535,12 +569,14 @@ Updates come from the Microsoft Store
 Use PixelPerch's taskbar
 VPN
 Version {}
+Video
 Violet
 Voice access
 Volume
 Volume mixer
 Volume with the wheel
 Wait for this one first
+Waiting
 Wallpaper
 Wallpapers
 Weather
@@ -607,16 +643,20 @@ under 1 min
 {} bytes
 {} days ago
 {} documents
+{} done
 {} events
 {} files saved
 {} free
 {} h
 {} h {} min
+{} in progress
 {} is out of range
 {} is ready
 {} is taken by another app. Pick other keys in Settings, Tabs.
+{} left
 {} min
 {} more, scroll here
+{} of {}
 {} on the shelf
 {} pictures
 {} presentations

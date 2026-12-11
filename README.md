@@ -95,6 +95,7 @@ Settings. Every tab can be switched on or off there.
 | **Tools**: screenshots, and files into other formats.<br>![Tools](docs/pictures/tools.png) | **Task Manager**: what your PC is doing, and an ✕ to end an app.<br>![Task Manager](docs/pictures/taskmgr.png) |
 | **Screen time**: how long you used each app, today and in the last 7 days.<br>![Screen time](docs/pictures/screentime.png) | **Clipboard**: what you copied, to paste, pin, search or drag out.<br>![Clipboard](docs/pictures/clipboard.png) |
 | **Notifications**: the same ones as in Windows' notification centre.<br>![Notifications](docs/pictures/notifications.png) | **Quick Controls**: volume, brightness, Wi-Fi, Bluetooth, night light and more.<br>![Quick Controls](docs/pictures/controls.png) |
+| **Downloads**: paste a link, and the file comes into your Downloads folder over several connections at once.<br>![Downloads](docs/pictures/downloads.png) | |
 
 **Popups**: volume, brightness, microphone, Caps Lock, Bluetooth devices,
 reminders and new notifications show in the island for a moment.
@@ -152,6 +153,18 @@ the top says what dragging out does:
   shelf for the next place.
 - **Move**: like cut and paste. The file goes to the new folder and leaves the
   shelf.
+
+### Downloads
+
+Paste a link (**Paste**, or Ctrl+V in the field and Enter). The link is looked
+at first: its name, kind and size. Small files start at once; large ones (from
+512 MB), those of unknown size and apps or installers wait for **Download** on
+their card. Two files come at a time, the others wait their turn. A file is
+split into up to six parts fetched side by side when the server allows it; the
+bar shows each part. Pause, go on, try again or remove it with the buttons on
+its row; click a finished one to open it. While the island is closed it shows
+how far the list is. Unfinished files are written as `.pixelperch-part` next to
+where they will be, and removed when you cancel.
 
 ### Convert files
 
@@ -234,6 +247,7 @@ files is sent.
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
 | Your calendar's service (Google Calendar, Outlook, Todoist) | every half hour, once you pasted its link in Settings, Calendar | a request for that calendar, by its link |
 | Google | only when you pick "Search the web for …" | the words you typed |
+| The site of a link you paste in Downloads | when you paste it | a request for that file |
 
 As with any website, these services see your internet address. The whole
 [privacy page](PRIVACY.md) is short, too.

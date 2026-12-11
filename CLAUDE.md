@@ -73,7 +73,7 @@ comments and order stay.
 | `app.rs`, `layout.rs`, `presence.rs`, `monitors.rs` | the island: sizes, when it hides, goes slim or opens, which screen |
 | `window/` | the overlay window, tray icon, hotkeys, keyboard hooks, watching other windows |
 | `render/`, `ui/` | compositor visuals, devices, pictures; painter, tabs, text field, logos |
-| `music/`, `search/`, `ai/`, `calendar/` (with reminders), `notes/`, `widgets/`, `wallpaper/`, `tools/`, `shelf/`, `taskmgr/`, `screentime/`, `clipboard/`, `notifications/`, `controls/` | one per tab |
+| `music/`, `search/`, `ai/`, `calendar/` (with reminders), `notes/`, `widgets/`, `wallpaper/`, `tools/`, `shelf/`, `taskmgr/`, `screentime/`, `clipboard/`, `notifications/`, `controls/`, `downloads/` | one per tab |
 | `popups/` | volume, brightness, Caps Lock and so on, and keeping Windows' own popups away |
 | `preview/` | Space on a file in Explorer |
 | `taskbar/` | the dock |
@@ -326,6 +326,17 @@ When trying things in the running app on somebody's PC:
   first Wi-Fi list wait until the user answered its question about location. So
   lists are read on threads of their own, a switch is waited for (`until`), and
   the panel skips states from before its last click (`is_old`).
+
+## Downloads
+
+`downloads/mod.rs` decides (names, which files are asked about, how a file is
+split, the queue); `engine.rs` looks at a link with a one-byte `Range` request
+and fetches with a thread per part, each writing at its own offset of one file
+(`seek_write`) under one lock; `panel.rs` draws. A run number in that lock
+stops the threads of a paused or cancelled run, so a resumed part never gets
+two writers. At most `MAX_RUNNING` files run; a resume may go over that, as
+waiting would lose the part. The list lives in memory only; an unfinished file
+is removed when its row is (`Drop for Item`), also when the tab is switched off.
 
 ## Calendars by link
 

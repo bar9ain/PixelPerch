@@ -636,3 +636,43 @@ Without it, the strip lights up only under the pointer	关闭后，该区域仅�
 Volume with the wheel	用滚轮调节音量
 Scroll over the dock to turn the volume	在程序坞上滚动以调节音量
 End task	结束任务
+Downloads	下载
+Download	下载
+Paste	粘贴
+Paste or type a link	粘贴或输入链接
+Paste a link to download it	粘贴链接即可下载
+Files go to your Downloads folder, over several connections at once	文件保存到“下载”文件夹，同时使用多个连接
+Clear finished	清除已完成
+{} done	{} 个已完成
+{} in progress	{} 个进行中
+{} left	剩余 {}
+{} of {}	{} / {}
+Done	已完成
+Waiting	等待中
+Looking at the link…	正在检查链接…
+Unknown size	大小未知
+A large file	大文件
+An app: only if you trust where it is from	应用程序：仅在信任来源时下载
+There is no link to paste	没有可粘贴的链接
+That is not a web link	这不是网址
+The server can't be reached	无法连接服务器
+The file isn't there	文件不存在
+The server doesn't allow it	服务器不允许
+The server had a problem	服务器出现问题
+The file couldn't be saved	无法保存文件
+The file changed on the server	服务器上的文件已更改
+Archive	压缩包
+Disk image	磁盘映像
+Program	程序
+Installer	安装程序
+PDF document	PDF 文档
+Document	文档
+Spreadsheet	电子表格
+Presentation	演示文稿
+Video	视频
+Audio	音频
+Picture	图片
+Font	字体
+Android app	Android 应用
+Torrent	种子
+File	文件

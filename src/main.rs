@@ -10,6 +10,7 @@ mod autostart;
 mod calendar;
 mod clipboard;
 mod controls;
+mod downloads;
 mod notes;
 mod notifications;
 mod config;

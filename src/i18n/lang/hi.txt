@@ -636,3 +636,43 @@ Without it, the strip lights up only under the pointer	इसके बिना
 Volume with the wheel	व्हील से वॉल्यूम
 Scroll over the dock to turn the volume	वॉल्यूम बदलने के लिए डॉक पर स्क्रॉल करें
 End task	कार्य समाप्त करें
+Downloads	डाउनलोड
+Download	डाउनलोड करें
+Paste	चिपकाएँ
+Paste or type a link	लिंक चिपकाएँ या लिखें
+Paste a link to download it	डाउनलोड करने के लिए लिंक चिपकाएँ
+Files go to your Downloads folder, over several connections at once	फ़ाइलें आपके डाउनलोड फ़ोल्डर में, एक साथ कई कनेक्शन से आती हैं
+Clear finished	पूरे हुए हटाएँ
+{} done	{} पूरे
+{} in progress	{} जारी
+{} left	{} बाकी
+{} of {}	{} में से {}
+Done	पूरा
+Waiting	प्रतीक्षा में
+Looking at the link…	लिंक जाँचा जा रहा है…
+Unknown size	आकार अज्ञात
+A large file	बड़ी फ़ाइल
+An app: only if you trust where it is from	एक ऐप: केवल तभी जब आपको स्रोत पर भरोसा हो
+There is no link to paste	चिपकाने के लिए कोई लिंक नहीं
+That is not a web link	यह वेब लिंक नहीं है
+The server can't be reached	सर्वर तक नहीं पहुँच सकते
+The file isn't there	फ़ाइल वहाँ नहीं है
+The server doesn't allow it	सर्वर इसकी अनुमति नहीं देता
+The server had a problem	सर्वर में समस्या हुई
+The file couldn't be saved	फ़ाइल सहेजी नहीं जा सकी
+The file changed on the server	सर्वर पर फ़ाइल बदल गई
+Archive	संग्रह
+Disk image	डिस्क इमेज
+Program	प्रोग्राम
+Installer	इंस्टॉलर
+PDF document	PDF दस्तावेज़
+Document	दस्तावेज़
+Spreadsheet	स्प्रेडशीट
+Presentation	प्रस्तुति
+Video	वीडियो
+Audio	ऑडियो
+Picture	चित्र
+Font	फ़ॉन्ट
+Android app	Android ऐप
+Torrent	टोरेंट
+File	फ़ाइल

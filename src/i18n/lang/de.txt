@@ -636,3 +636,43 @@ Without it, the strip lights up only under the pointer	Ohne sie leuchtet der Str
 Volume with the wheel	Lautstärke mit dem Mausrad
 Scroll over the dock to turn the volume	Über dem Dock scrollen, um die Lautstärke zu ändern
 End task	Task beenden
+Downloads	Downloads
+Download	Herunterladen
+Paste	Einfügen
+Paste or type a link	Link einfügen oder eingeben
+Paste a link to download it	Link einfügen, um ihn herunterzuladen
+Files go to your Downloads folder, over several connections at once	Dateien kommen in deinen Downloads-Ordner, über mehrere Verbindungen gleichzeitig
+Clear finished	Fertige entfernen
+{} done	{} fertig
+{} in progress	{} laufen
+{} left	noch {}
+{} of {}	{} von {}
+Done	Fertig
+Waiting	Wartet
+Looking at the link…	Link wird geprüft…
+Unknown size	Unbekannte Größe
+A large file	Eine große Datei
+An app: only if you trust where it is from	Eine App: nur wenn du der Quelle vertraust
+There is no link to paste	Kein Link zum Einfügen
+That is not a web link	Das ist kein Web-Link
+The server can't be reached	Der Server ist nicht erreichbar
+The file isn't there	Die Datei ist nicht da
+The server doesn't allow it	Der Server erlaubt es nicht
+The server had a problem	Der Server hatte ein Problem
+The file couldn't be saved	Die Datei konnte nicht gespeichert werden
+The file changed on the server	Die Datei hat sich auf dem Server geändert
+Archive	Archiv
+Disk image	Datenträgerabbild
+Program	Programm
+Installer	Installationsprogramm
+PDF document	PDF-Dokument
+Document	Dokument
+Spreadsheet	Tabelle
+Presentation	Präsentation
+Video	Video
+Audio	Audio
+Picture	Bild
+Font	Schriftart
+Android app	Android-App
+Torrent	Torrent
+File	Datei

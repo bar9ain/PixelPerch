@@ -636,3 +636,43 @@ Without it, the strip lights up only under the pointer	Без неё полос�
 Volume with the wheel	Громкость колёсиком
 Scroll over the dock to turn the volume	Прокрутите над доком, чтобы изменить громкость
 End task	Снять задачу
+Downloads	Загрузки
+Download	Скачать
+Paste	Вставить
+Paste or type a link	Вставьте или введите ссылку
+Paste a link to download it	Вставьте ссылку, чтобы скачать
+Files go to your Downloads folder, over several connections at once	Файлы сохраняются в папку «Загрузки», сразу по нескольким соединениям
+Clear finished	Убрать завершённые
+{} done	Готово: {}
+{} in progress	В процессе: {}
+{} left	осталось {}
+{} of {}	{} из {}
+Done	Готово
+Waiting	Ожидание
+Looking at the link…	Проверка ссылки…
+Unknown size	Размер неизвестен
+A large file	Большой файл
+An app: only if you trust where it is from	Приложение: только если вы доверяете источнику
+There is no link to paste	Нет ссылки для вставки
+That is not a web link	Это не веб-ссылка
+The server can't be reached	Сервер недоступен
+The file isn't there	Файла там нет
+The server doesn't allow it	Сервер не разрешает
+The server had a problem	На сервере произошла ошибка
+The file couldn't be saved	Не удалось сохранить файл
+The file changed on the server	Файл на сервере изменился
+Archive	Архив
+Disk image	Образ диска
+Program	Программа
+Installer	Установщик
+PDF document	Документ PDF
+Document	Документ
+Spreadsheet	Таблица
+Presentation	Презентация
+Video	Видео
+Audio	Аудио
+Picture	Изображение
+Font	Шрифт
+Android app	Приложение Android
+Torrent	Торрент
+File	Файл
