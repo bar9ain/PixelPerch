@@ -218,7 +218,7 @@ fn open_file(path: &Path) {
 
 impl DownloadsPanel {
     pub fn new() -> Self {
-        Self { next_id: 1, ..Self::default() }
+        Self { next_id: 1, field: Field::movable(), ..Self::default() }
     }
 
     fn get(&mut self, id: u64) -> Option<&mut Item> {
@@ -231,7 +231,7 @@ impl DownloadsPanel {
             return;
         };
         self.trouble = None;
-        self.field.text.clear();
+        self.field.set(String::new());
         let id = self.next_id;
         self.next_id += 1;
         let item = Item { id, url: url.clone(), pre: None, stage: Stage::Looking, work: PathBuf::new(), dest: PathBuf::new(), got: 0, total: 0, runs: Vec::new(), speed: 0.0, sample: None, job: None };
@@ -274,7 +274,7 @@ impl DownloadsPanel {
 
     fn stop_renaming(&mut self) {
         if self.renaming.take().is_some() {
-            self.field.text.clear();
+            self.field.set(String::new());
         }
     }
 
@@ -456,14 +456,11 @@ impl DownloadsPanel {
 
     fn type_char(&mut self, c: char) {
         match c {
-            '\u{8}' => {
-                self.field.text.pop();
-            }
+            '\u{8}' => self.field.back(),
             // Names may have spaces; links never do.
-            ' ' if self.renaming.is_some() => self.field.text.push(' '),
+            ' ' if self.renaming.is_some() => self.field.insert(' ', MAX_LINK),
             c if c.is_control() || c.is_whitespace() => {}
-            c if self.field.text.len() < MAX_LINK => self.field.text.push(c),
-            _ => {}
+            c => self.field.insert(c, MAX_LINK),
         }
         self.trouble = None;
     }
@@ -581,7 +578,7 @@ impl Panel for DownloadsPanel {
                     self.rename(*id);
                 } else if let Some(name) = self.items.iter().find(|i| i.id == *id).map(Item::name) {
                     self.renaming = Some(*id);
-                    self.field.text = name;
+                    self.field.set(name);
                     self.trouble = None;
                     self.field.focus(ctx.hwnd);
                 }
@@ -704,19 +701,26 @@ impl Panel for DownloadsPanel {
             // Ctrl+V
             '\u{16}' => {
                 if let Some(text) = self.paste(ctx.hwnd) {
-                    self.field.text = text;
+                    self.field.set(text);
                     self.trouble = None;
                 }
             }
             '\u{1b}' if self.renaming.is_some() => self.stop_renaming(),
             '\u{1b}' if self.field.text.is_empty() => ctx.tx.send(AppEvent::CloseIsland),
-            '\u{1b}' => self.field.text.clear(),
+            '\u{1b}' => self.field.set(String::new()),
             c => self.type_char(c),
         }
         true
     }
 
-    fn on_key(&mut self, _key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+    fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+        self.field.active() && self.field.key(key)
+    }
+
+    /// A press in the field puts its caret there; the click that follows
+    /// gives it the keyboard.
+    fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
+        self.field.press(x, y);
         false
     }
 
@@ -845,6 +849,10 @@ mod tests {
         let mut r = filled();
         r.renaming = Some(1);
         r.field = Field::typed("Holiday film");
+        // The caret moved back into the name.
+        for _ in 0..4 {
+            r.field.key(windows::Win32::UI::Input::KeyboardAndMouse::VK_LEFT);
+        }
         shot::tab_as("look-downloads-rename", PanelId::Downloads, |p, area, hits| r.draw(p, area, hits));
     }
 }
