@@ -676,3 +676,18 @@ Font	Schriftart
 Android app	Android-App
 Torrent	Torrent
 File	Datei
+A new name, then Enter	Neuer Name, dann Enter
+A web link you copy shows on the island for a moment, to download	Ein kopierter Web-Link erscheint kurz auf der Insel, zum Herunterladen
+Connections per file	Verbindungen pro Datei
+Download the copied link	Kopierten Link herunterladen
+Files at once	Dateien gleichzeitig
+HLS video	HLS-Video
+It couldn't be renamed	Umbenennen nicht möglich
+Links fetched into your Downloads folder	Links in deinen Downloads-Ordner laden
+More are not always faster: some servers share one limit	Mehr ist nicht immer schneller: manche Server teilen ein Limit
+Offer copied links	Kopierte Links anbieten
+Rename	Umbenennen
+The others wait their turn	Die anderen warten
+The playlist can't be read	Die Playlist ist nicht lesbar
+The video couldn't be joined	Das Video konnte nicht zusammengefügt werden
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg	Videos aus Playlists brauchen ffmpeg, z. B. winget install ffmpeg

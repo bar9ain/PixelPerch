@@ -329,14 +329,21 @@ When trying things in the running app on somebody's PC:
 
 ## Downloads
 
-`downloads/mod.rs` decides (names, which files are asked about, how a file is
-split, the queue); `engine.rs` looks at a link with a one-byte `Range` request
-and fetches with a thread per part, each writing at its own offset of one file
-(`seek_write`) under one lock; `panel.rs` draws. A run number in that lock
-stops the threads of a paused or cancelled run, so a resumed part never gets
-two writers. At most `MAX_RUNNING` files run; a resume may go over that, as
-waiting would lose the part. The list lives in memory only; an unfinished file
-is removed when its row is (`Drop for Item`), also when the tab is switched off.
+`downloads/mod.rs` decides (names, pieces, the `Ledger` of which pieces are
+there, the queue); `engine.rs` looks at a link with a one-byte `Range` request
+and fetches a file in pieces of 16 MB, a thread per connection, each writing
+at its own offset of `name.part` (`seek_write`) under one lock. A run number in
+that lock stops the threads of a paused or failed run, so a piece never gets two
+writers. The ledger (`name.part.json`, through `kept.rs`) is saved every two
+seconds and after each piece; a new job goes on from it when it fits the file.
+A ranged request that gets 200 means the file changed: it is not mixed. `hls.rs`
+fetches a playlist's segments into `name.hls\` and has ffmpeg join them (found
+on `PATH` or where winget, scoop and Chocolatey put it); separate audio or byte
+ranges let ffmpeg read the playlist itself. `panel.rs` draws, and offers a
+copied link with a popup (`PopupKind::Link`; never for private copies). The
+list lives in memory only; an unfinished file and its ledger are removed when
+its row is (`Drop for Item`), also when the tab is switched off. Settings:
+`[downloads] files`, `connections`, `offer_links`.
 
 ## Calendars by link
 

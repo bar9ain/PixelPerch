@@ -676,3 +676,18 @@ Font	Шрифт
 Android app	Приложение Android
 Torrent	Торрент
 File	Файл
+A new name, then Enter	Новое имя, затем Enter
+A web link you copy shows on the island for a moment, to download	Скопированная веб-ссылка ненадолго появляется на острове, чтобы её скачать
+Connections per file	Соединений на файл
+Download the copied link	Скачать скопированную ссылку
+Files at once	Файлов одновременно
+HLS video	Видео HLS
+It couldn't be renamed	Не удалось переименовать
+Links fetched into your Downloads folder	Ссылки скачиваются в папку «Загрузки»
+More are not always faster: some servers share one limit	Больше — не всегда быстрее: некоторые серверы делят один лимит
+Offer copied links	Предлагать скопированные ссылки
+Rename	Переименовать
+The others wait their turn	Остальные ждут своей очереди
+The playlist can't be read	Не удаётся прочитать плейлист
+The video couldn't be joined	Не удалось собрать видео
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg	Для видео из плейлистов нужен ffmpeg, например winget install ffmpeg

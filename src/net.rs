@@ -19,6 +19,15 @@ pub struct Net(HttpClient);
 
 impl Net {
     pub fn new() -> Result<Net> {
+        Net::as_agent(USER_AGENT)
+    }
+
+    /// For downloads: some servers turn away what doesn't look like a browser.
+    pub fn browser() -> Result<Net> {
+        Net::as_agent(crate::downloads::BROWSER)
+    }
+
+    fn as_agent(agent: &str) -> Result<Net> {
         let filter = HttpBaseProtocolFilter::new()?;
         filter.SetAllowUI(false)?;
         // Windows' own unpacking fails on the weather service's compressed
@@ -29,7 +38,7 @@ impl Net {
         cache.SetReadBehavior(HttpCacheReadBehavior::NoCache)?;
         cache.SetWriteBehavior(HttpCacheWriteBehavior::NoCache)?;
         let client = HttpClient::Create(&filter)?;
-        client.DefaultRequestHeaders()?.UserAgent()?.TryParseAdd(&HSTRING::from(USER_AGENT))?;
+        client.DefaultRequestHeaders()?.UserAgent()?.TryParseAdd(&HSTRING::from(agent))?;
         Ok(Net(client))
     }
 

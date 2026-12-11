@@ -441,6 +441,17 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
         },
+        Page {
+            title: k!("Downloads"),
+            glyph: '\u{E896}',
+            subtitle: k!("Links fetched into your Downloads folder"),
+            colour: Rgba(0x3B, 0x82, 0xF6, 0xFF),
+            rows: vec![
+                row(k!("Files at once"), k!("The others wait their turn"), slider("downloads", "files", 1.0, 5.0, 1.0, "", |c| c.downloads.files() as f32)),
+                row(k!("Connections per file"), k!("More are not always faster: some servers share one limit"), slider("downloads", "connections", 1.0, 16.0, 1.0, "", |c| c.downloads.connections() as f32)),
+                row(k!("Offer copied links"), k!("A web link you copy shows on the island for a moment, to download"), toggle("downloads", "offer_links", |c| c.downloads.offer_links)),
+            ],
+        },
         Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Updates"), "", Control::Updates)] },
     ]
 }

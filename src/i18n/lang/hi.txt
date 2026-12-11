@@ -676,3 +676,18 @@ Font	फ़ॉन्ट
 Android app	Android ऐप
 Torrent	टोरेंट
 File	फ़ाइल
+A new name, then Enter	नया नाम, फिर Enter
+A web link you copy shows on the island for a moment, to download	कॉपी किया गया वेब लिंक कुछ पल आइलैंड पर दिखता है, डाउनलोड करने के लिए
+Connections per file	प्रति फ़ाइल कनेक्शन
+Download the copied link	कॉपी किया लिंक डाउनलोड करें
+Files at once	एक साथ फ़ाइलें
+HLS video	HLS वीडियो
+It couldn't be renamed	नाम नहीं बदला जा सका
+Links fetched into your Downloads folder	लिंक आपके डाउनलोड फ़ोल्डर में
+More are not always faster: some servers share one limit	ज़्यादा हमेशा तेज़ नहीं: कुछ सर्वर एक ही सीमा बाँटते हैं
+Offer copied links	कॉपी किए लिंक सुझाएँ
+Rename	नाम बदलें
+The others wait their turn	बाकी अपनी बारी का इंतज़ार करती हैं
+The playlist can't be read	प्लेलिस्ट पढ़ी नहीं जा सकती
+The video couldn't be joined	वीडियो जोड़ा नहीं जा सका
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg	प्लेलिस्ट के वीडियो के लिए ffmpeg चाहिए, जैसे winget install ffmpeg

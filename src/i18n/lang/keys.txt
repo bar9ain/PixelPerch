@@ -4,8 +4,10 @@
 1 event
 7 days
 A large file
+A new name, then Enter
 A note before events
 A thin strip at the end of the dock
+A web link you copy shows on the island for a moment, to download
 AI
 About this PC
 Accessibility
@@ -88,6 +90,7 @@ Colours of the island
 Connect
 Connected
 Connected, secured
+Connections per file
 Convert
 Convert files
 Converted
@@ -121,6 +124,7 @@ Display
 Document
 Done
 Download
+Download the copied link
 Downloads
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
@@ -143,6 +147,7 @@ Fetched from LRCLIB using only the song title and artist
 File
 File shelf
 Files
+Files at once
 Files go to your Downloads folder, over several connections at once
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).
 Floating
@@ -174,6 +179,7 @@ GitHub couldn't be asked
 Glass
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
+HLS video
 Hang from the edge like the notch, or float above it
 Hanging
 Hanging joins the top edge like a laptop notch
@@ -209,6 +215,7 @@ Into another format
 Island
 Island in the music's colour
 It couldn't be put in that folder: {}
+It couldn't be renamed
 It couldn't be saved
 It couldn't be started: {}
 It is in {}
@@ -233,6 +240,7 @@ LibreOffice took too long
 Light
 Line on Show desktop
 Links
+Links fetched into your Downloads folder
 Live captions
 Loading controls…
 Location
@@ -263,6 +271,7 @@ More Bluetooth settings
 More Wi-Fi settings
 More accessibility settings
 More apps
+More are not always faster: some servers share one limit
 More display settings
 More files
 Mostly clear
@@ -329,6 +338,7 @@ Ocean
 Of the words in the island, the dock and Settings
 Off
 Off: nothing is counted. It never leaves your PC.
+Offer copied links
 Office couldn't be started
 Office couldn't convert that file
 Office took too long
@@ -408,6 +418,7 @@ Remove
 Remove PixelPerch
 Remove PixelPerch from this PC?
 Removing. Windows may ask for your permission…
+Rename
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
 Right
@@ -501,13 +512,16 @@ The file isn't there
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
 The notch already shows the time when nothing is playing
+The others wait their turn
 The picture service didn't answer
+The playlist can't be read
 The server can't be reached
 The server doesn't allow it
 The server had a problem
 The shelf is full
 The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
+The video couldn't be joined
 The weather service didn't answer
 The window couldn't be opened.
 Theme
@@ -570,6 +584,7 @@ Use PixelPerch's taskbar
 VPN
 Version {}
 Video
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg
 Violet
 Voice access
 Volume

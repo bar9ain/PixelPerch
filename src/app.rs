@@ -224,7 +224,7 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
         PanelId::Clipboard => Box::new(crate::clipboard::panel::ClipPanel::new()),
         PanelId::Notifications => Box::new(crate::notifications::panel::NotifPanel::new(tx)),
         PanelId::Controls => Box::new(crate::controls::panel::ControlsPanel::new()),
-        PanelId::Downloads => Box::new(crate::downloads::panel::DownloadsPanel::new(tx)),
+        PanelId::Downloads => Box::new(crate::downloads::panel::DownloadsPanel::new()),
     }
 }
 
@@ -240,6 +240,14 @@ fn tab_on_open(popup: Option<&PopupKind>, ids: &[PanelId], active: usize) -> usi
 fn app_of_popup(popup: Option<&PopupKind>) -> Option<&str> {
     match popup {
         Some(PopupKind::Notification { aumid, .. }) if !aumid.is_empty() => Some(aumid),
+        _ => None,
+    }
+}
+
+/// The copied link a click on `popup` downloads.
+fn link_of_popup(popup: Option<&PopupKind>) -> Option<&str> {
+    match popup {
+        Some(PopupKind::Link { url }) => Some(url),
         _ => None,
     }
 }
@@ -607,7 +615,7 @@ impl App {
         let current = self.popups.current(now);
         // A notification can be clicked to open its app; the rest let
         // clicks through to what is under them.
-        let clickable = app_of_popup(current).is_some();
+        let clickable = app_of_popup(current).is_some() || link_of_popup(current).is_some();
         let showing = current.map(PopupKind::size);
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
@@ -937,6 +945,20 @@ impl App {
                 }
             }
             _ => crate::controls::system::send_keys(&[VK_LWIN.0, u16::from(b'A')]),
+        }
+    }
+
+    /// Opens the island on tab `id`, or goes to it when open.
+    fn open_tab(&mut self, id: PanelId) {
+        let Some(idx) = self.panels.iter().position(|p| p.id() == id) else { return };
+        if self.size == SizeClass::Expanded {
+            self.select_tab(id);
+            return;
+        }
+        self.active = idx;
+        self.expand();
+        if self.size == SizeClass::Expanded {
+            self.held_until = Some(unsafe { GetTickCount64() } + DOCK_HOLD_MS);
         }
     }
 
@@ -1712,6 +1734,15 @@ impl App {
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
+                if let Some(url) = link_of_popup(self.popups.current(Self::now_ms())).map(str::to_owned) {
+                    self.waiting.extend(self.popups.clear());
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
+                    }
+                    self.route_to_panels(&AppEvent::Download(crate::downloads::News::Take(url)));
+                    self.open_tab(PanelId::Downloads);
+                    return Some(LRESULT(0));
+                }
                 if let Some(id) = app_of_popup(self.popups.current(Self::now_ms())).map(str::to_owned) {
                     // Checked and opened as a shell item, never as a command line.
                     crate::taskbar::pins::launch_app(&id);

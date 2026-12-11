@@ -676,3 +676,18 @@ Font	글꼴
 Android app	Android 앱
 Torrent	토렌트
 File	파일
+A new name, then Enter	새 이름 입력 후 Enter
+A web link you copy shows on the island for a moment, to download	복사한 웹 링크가 아일랜드에 잠시 표시되어 다운로드할 수 있습니다
+Connections per file	파일당 연결 수
+Download the copied link	복사한 링크 다운로드
+Files at once	동시에 받을 파일 수
+HLS video	HLS 동영상
+It couldn't be renamed	이름을 바꿀 수 없습니다
+Links fetched into your Downloads folder	링크를 다운로드 폴더로 받기
+More are not always faster: some servers share one limit	많다고 항상 빠르지는 않습니다: 일부 서버는 한도를 나눠 씁니다
+Offer copied links	복사한 링크 제안
+Rename	이름 바꾸기
+The others wait their turn	나머지는 차례를 기다립니다
+The playlist can't be read	재생 목록을 읽을 수 없습니다
+The video couldn't be joined	동영상을 합칠 수 없습니다
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg	재생 목록 동영상에는 ffmpeg가 필요합니다(예: winget install ffmpeg)

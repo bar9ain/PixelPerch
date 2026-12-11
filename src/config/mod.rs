@@ -622,6 +622,34 @@ impl Default for SearchCfg {
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
+pub struct DownloadsCfg {
+    /// How many files come at the same time; the others wait.
+    pub files: u32,
+    /// Connections one file (or one playlist's segments) uses. More are not
+    /// always faster: some servers share one limit among them.
+    pub connections: u32,
+    /// A web link that is copied is offered on the island for a moment.
+    pub offer_links: bool,
+}
+
+impl Default for DownloadsCfg {
+    fn default() -> Self {
+        Self { files: 2, connections: 8, offer_links: true }
+    }
+}
+
+impl DownloadsCfg {
+    pub fn files(&self) -> usize {
+        self.files.clamp(1, 5) as usize
+    }
+
+    pub fn connections(&self) -> usize {
+        self.connections.clamp(1, 16) as usize
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct ScreenshotsCfg {
     /// Takes one from any app.
     pub key: Hotkey,
@@ -658,6 +686,7 @@ pub struct Config {
     pub search: SearchCfg,
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
+    pub downloads: DownloadsCfg,
 }
 
 impl Default for Config {
@@ -681,6 +710,7 @@ impl Default for Config {
             search: SearchCfg::default(),
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
+            downloads: DownloadsCfg::default(),
         };
         c.add_builtin_themes();
         c

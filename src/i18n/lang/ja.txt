@@ -676,3 +676,18 @@ Font	フォント
 Android app	Android アプリ
 Torrent	Torrent
 File	ファイル
+A new name, then Enter	新しい名前を入力して Enter
+A web link you copy shows on the island for a moment, to download	コピーした Web リンクをアイランドに少しの間表示してダウンロードできます
+Connections per file	ファイルあたりの接続数
+Download the copied link	コピーしたリンクをダウンロード
+Files at once	同時に落とすファイル数
+HLS video	HLS 動画
+It couldn't be renamed	名前を変更できませんでした
+Links fetched into your Downloads folder	リンクを「ダウンロード」フォルダーへ
+More are not always faster: some servers share one limit	多ければ速いとは限りません：上限を共有するサーバーもあります
+Offer copied links	コピーしたリンクを提案
+Rename	名前の変更
+The others wait their turn	ほかは順番待ちになります
+The playlist can't be read	プレイリストを読み取れません
+The video couldn't be joined	動画を結合できませんでした
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg	プレイリストの動画には ffmpeg が必要です（例：winget install ffmpeg）

@@ -676,3 +676,18 @@ Font	Police
 Android app	App Android
 Torrent	Torrent
 File	Fichier
+A new name, then Enter	Un nouveau nom, puis Entrée
+A web link you copy shows on the island for a moment, to download	Un lien web copié s'affiche un instant sur l'île, pour le télécharger
+Connections per file	Connexions par fichier
+Download the copied link	Télécharger le lien copié
+Files at once	Fichiers à la fois
+HLS video	Vidéo HLS
+It couldn't be renamed	Impossible de renommer
+Links fetched into your Downloads folder	Liens téléchargés dans votre dossier Téléchargements
+More are not always faster: some servers share one limit	Plus n'est pas toujours plus rapide : certains serveurs partagent une limite
+Offer copied links	Proposer les liens copiés
+Rename	Renommer
+The others wait their turn	Les autres attendent leur tour
+The playlist can't be read	La playlist est illisible
+The video couldn't be joined	La vidéo n'a pas pu être assemblée
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg	Les vidéos de playlists demandent ffmpeg, p. ex. winget install ffmpeg

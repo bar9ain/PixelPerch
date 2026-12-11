@@ -676,3 +676,18 @@ Font	字体
 Android app	Android 应用
 Torrent	种子
 File	文件
+A new name, then Enter	输入新名称后按 Enter
+A web link you copy shows on the island for a moment, to download	复制的网址会在灵动岛上短暂显示，方便下载
+Connections per file	每个文件的连接数
+Download the copied link	下载复制的链接
+Files at once	同时下载的文件数
+HLS video	HLS 视频
+It couldn't be renamed	无法重命名
+Links fetched into your Downloads folder	将链接下载到“下载”文件夹
+More are not always faster: some servers share one limit	连接越多不一定越快：有些服务器共享同一限额
+Offer copied links	提示复制的链接
+Rename	重命名
+The others wait their turn	其他文件排队等待
+The playlist can't be read	无法读取播放列表
+The video couldn't be joined	无法合并视频
+Videos from playlists need ffmpeg, e.g. winget install ffmpeg	播放列表视频需要 ffmpeg，例如 winget install ffmpeg

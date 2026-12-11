@@ -1,22 +1,31 @@
-//! The Downloads tab: a link is pasted, looked at first (name, kind, size,
-//! whether the server sends parts), then fetched into the Downloads folder
-//! over several connections at once. Large, unknown and runnable files wait
-//! for a click first. This file holds the decisions, without Windows;
-//! `engine.rs` talks to the server and the disk, `panel.rs` draws.
+//! The Downloads tab: a link is pasted, looked at (name, kind, size, whether
+//! the server sends parts), and fetched into the Downloads folder at once.
+//! A file is cut into pieces of 16 MB that several connections work through;
+//! the pieces on disk are noted next to it (`.part.json`), so pausing, a
+//! failure or trying again goes on from there. An HLS playlist (`.m3u8`) is
+//! fetched segment by segment and joined into one MP4 by ffmpeg.
+//! This file holds the decisions, without Windows; `engine.rs` and `hls.rs`
+//! talk to servers and the disk, `panel.rs` draws.
 
 pub mod engine;
+pub mod hls;
 pub mod panel;
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-/// Files this large are asked about before they are fetched.
+use serde::{Deserialize, Serialize};
+
+/// Files at least this large get a word on their row.
 pub const LARGE: u64 = 512 * 1024 * 1024;
-/// Smaller files come in one piece: more requests would cost more than they save.
-const MIN_SPLIT: u64 = 2 * 1024 * 1024;
-/// How many files are fetched at the same time; the others wait.
-pub const MAX_RUNNING: usize = 2;
+/// The pieces a file is fetched in, by as many connections as there are.
+pub const CHUNK: u64 = 16 * 1024 * 1024;
 /// How long a typed or pasted link may be.
 pub const MAX_LINK: usize = 2048;
+/// How long a copied link is offered on the island.
+pub const OFFER_MS: u64 = 8000;
+/// Some servers turn away a client that doesn't look like a browser.
+pub const BROWSER: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 /// What looking at a link found, before any of the file was saved.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,6 +39,8 @@ pub struct Preflight {
     pub size: u64,
     /// The server sends parts of the file (`Range`), so it can be split.
     pub ranges: bool,
+    /// An HLS playlist: its segments are fetched and joined into an MP4.
+    pub hls: bool,
 }
 
 const RUNNABLE: [&str; 18] = ["exe", "msi", "msix", "appx", "bat", "cmd", "com", "scr", "ps1", "vbs", "js", "jar", "reg", "lnk", "hta", "cpl", "dmg", "pkg"];
@@ -45,13 +56,11 @@ impl Preflight {
             || matches!(self.mime.as_deref(), Some("application/x-msdownload" | "application/x-msdos-program" | "application/vnd.microsoft.portable-executable" | "application/x-msi"))
     }
 
-    /// Large, of unknown size or runnable: asked about first.
-    pub fn needs_asking(&self) -> bool {
-        self.size == 0 || self.size >= LARGE || self.runnable()
-    }
-
     /// A plain word for what it is, never a MIME type. English: translate with `tr`.
     pub fn kind(&self) -> &'static str {
+        if self.hls {
+            return k!("HLS video");
+        }
         let ext = self.ext();
         let by_ext = match ext.as_str() {
             "zip" | "rar" | "7z" | "gz" | "tar" | "xz" | "bz2" => Some(k!("Archive")),
@@ -100,6 +109,12 @@ pub enum Trouble {
     Disk,
     /// The server stopped sending parts after it had said it would.
     Changed,
+    /// Not an HLS playlist after all, or one without segments.
+    BadPlaylist,
+    /// Joining a playlist needs ffmpeg, which isn't on this PC.
+    NoFfmpeg,
+    /// ffmpeg couldn't join the segments.
+    JoinFailed,
 }
 
 impl Trouble {
@@ -112,6 +127,9 @@ impl Trouble {
             Trouble::ServerFailed => k!("The server had a problem"),
             Trouble::Disk => k!("The file couldn't be saved"),
             Trouble::Changed => k!("The file changed on the server"),
+            Trouble::BadPlaylist => k!("The playlist can't be read"),
+            Trouble::NoFfmpeg => k!("Videos from playlists need ffmpeg, e.g. winget install ffmpeg"),
+            Trouble::JoinFailed => k!("The video couldn't be joined"),
         }
     }
 
@@ -124,21 +142,21 @@ impl Trouble {
     }
 }
 
-/// One connection's part of the file, for the bar: where it starts, how long
-/// it is (0: unknown) and how much has come.
+/// A run of bytes already on disk, for the bar: where it starts and how long it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Part {
+pub struct Run {
     pub start: u64,
     pub len: u64,
-    pub done: u64,
 }
 
-/// News from the threads that fetch.
+/// News from the threads that fetch, and for the tab.
 #[derive(Debug)]
 pub enum News {
     Looked { id: u64, answer: Result<Preflight, Trouble> },
-    Progress { id: u64, got: u64, total: u64, parts: Vec<Part> },
+    Progress { id: u64, got: u64, total: u64, runs: Vec<Run> },
     Done { id: u64, answer: Result<PathBuf, Trouble> },
+    /// A copied link's offer was clicked: fetch it.
+    Take(String),
 }
 
 /// The link as a full http(s) address, or `None`. A bare `example.com/x`
@@ -259,28 +277,113 @@ pub fn total_from_range(value: &str) -> Option<u64> {
     value.rsplit_once('/')?.1.trim().parse().ok()
 }
 
-/// How many connections a file of `size` gets: more for larger files.
-pub fn connections(size: u64) -> usize {
-    match size {
-        s if s < MIN_SPLIT => 1,
-        s if s < 50 * 1024 * 1024 => 2,
-        s if s < 500 * 1024 * 1024 => 4,
-        _ => 6,
+/// How many pieces of `CHUNK` a file of `length` has.
+pub fn piece_count(length: u64) -> usize {
+    length.div_ceil(CHUNK) as usize
+}
+
+/// The first and last byte of piece `i`.
+pub fn piece_bytes(i: usize, length: u64) -> (u64, u64) {
+    let start = i as u64 * CHUNK;
+    (start, (start + CHUNK).min(length) - 1)
+}
+
+/// What is on disk of a download in pieces, kept next to it as JSON so a
+/// pause, a failure, trying again or even a new start of the app goes on
+/// from there. Only for the same link and the same length.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Ledger {
+    pub url: String,
+    pub length: u64,
+    pub chunk: u64,
+    /// Pieces that are complete.
+    pub done: BTreeSet<usize>,
+    /// Bytes written at the start of pieces still on their way: at a slow
+    /// speed a piece is minutes of work.
+    pub partial: BTreeMap<usize, u64>,
+}
+
+impl Ledger {
+    pub fn new(url: &str, length: u64) -> Ledger {
+        Ledger { url: url.into(), length, chunk: CHUNK, ..Ledger::default() }
+    }
+
+    /// Whether a ledger read from disk belongs to this download.
+    pub fn fits(&self, url: &str, length: u64) -> bool {
+        self.url == url && self.length == length && self.chunk == CHUNK && self.done.iter().chain(self.partial.keys()).all(|i| *i < piece_count(length))
+    }
+
+    pub fn on_disk(&self) -> u64 {
+        let whole: u64 = self.done.iter().map(|i| piece_bytes(*i, self.length)).map(|(a, b)| b - a + 1).sum();
+        whole + self.partial.iter().filter(|(i, _)| !self.done.contains(i)).map(|(_, b)| *b).sum::<u64>()
+    }
+
+    /// Pieces still to fetch, first ones first.
+    pub fn pending(&self) -> Vec<usize> {
+        (0..piece_count(self.length)).filter(|i| !self.done.contains(i)).collect()
+    }
+
+    pub fn complete(&self) -> bool {
+        self.done.len() == piece_count(self.length)
+    }
+
+    /// The bytes on disk as runs, joined where they touch.
+    pub fn runs(&self) -> Vec<Run> {
+        let mut out: Vec<Run> = Vec::new();
+        for i in 0..piece_count(self.length) {
+            let (start, end) = piece_bytes(i, self.length);
+            let len = if self.done.contains(&i) { end - start + 1 } else { self.partial.get(&i).copied().unwrap_or(0) };
+            if len == 0 {
+                continue;
+            }
+            match out.last_mut() {
+                Some(r) if r.start + r.len == start => r.len += len,
+                _ => out.push(Run { start, len }),
+            }
+        }
+        out
     }
 }
 
-/// The parts (first and last byte) a file is fetched in. Of unknown size, or
-/// from a server that sends no parts: one, open-ended (`u64::MAX`).
-pub fn split(size: u64, ranges: bool) -> Vec<(u64, u64)> {
-    let n = connections(size) as u64;
-    if size == 0 {
-        return vec![(0, u64::MAX)];
+/// Whether a link is an HLS playlist, by its address or its type.
+pub fn is_playlist(url: &str, mime: Option<&str>) -> bool {
+    let path = url.split(['?', '#']).next().unwrap_or("");
+    path.to_ascii_lowercase().ends_with(".m3u8")
+        || matches!(mime.map(str::to_ascii_lowercase).as_deref(), Some("application/vnd.apple.mpegurl" | "application/x-mpegurl" | "audio/mpegurl" | "audio/x-mpegurl"))
+}
+
+/// `<name>.mp4` for a playlist. Players call theirs `index.m3u8`,
+/// `master.m3u8` and the like, so those take their folder's name.
+pub fn hls_name(url: &str) -> String {
+    const PLAIN: [&str; 8] = ["index", "master", "playlist", "prog_index", "chunklist", "video", "main", "mono"];
+    let rest = url.split_once("://").map_or(url, |(_, r)| r);
+    let rest = rest.split(['?', '#']).next().unwrap_or("");
+    let (host, path) = rest.split_once('/').unwrap_or((rest, ""));
+    let parts: Vec<String> = path.split('/').filter(|s| !s.is_empty()).map(percent_decoded).collect();
+    let stem = |s: &str| s.rsplit_once('.').map_or(s.to_string(), |(a, _)| a.to_string());
+    let mut base = parts.last().map(|s| stem(s)).unwrap_or_default();
+    if (base.is_empty() || PLAIN.contains(&base.to_ascii_lowercase().as_str())) && parts.len() >= 2 {
+        base = parts[parts.len() - 2].clone();
     }
-    if !ranges || n == 1 {
-        return vec![(0, size - 1)];
+    if base.is_empty() {
+        base = host.split(':').next().unwrap_or("video").to_string();
     }
-    let chunk = size / n;
-    (0..n).map(|i| (i * chunk, if i == n - 1 { size - 1 } else { (i + 1) * chunk - 1 })).collect()
+    safe_name(&format!("{base}.mp4"))
+}
+
+/// The name a download is given when it is renamed to `typed`: made safe,
+/// with the old extension when none was typed. `None`: nothing to do.
+pub fn renamed(typed: &str, current: &str) -> Option<String> {
+    let t = typed.trim();
+    if t.is_empty() || t.starts_with('.') {
+        return None;
+    }
+    let mut name = safe_name(&t.replace(['/', '\\'], "-"));
+    let ext = ext_of(current);
+    if ext_of(&name).is_empty() && !ext.is_empty() {
+        name = format!("{name}.{}", &current[current.len() - ext.len()..]);
+    }
+    (name != current).then_some(name)
 }
 
 /// A place in `dir` for `name` that `taken` doesn't know: `name`,
@@ -297,11 +400,30 @@ pub fn free_place(dir: &Path, name: &str, taken: impl Fn(&Path) -> bool) -> Path
         .expect("a free name")
 }
 
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut s = path.as_os_str().to_owned();
+    s.push(suffix);
+    PathBuf::from(s)
+}
+
 /// Where a file is written until it is complete.
 pub fn partial_of(dest: &Path) -> PathBuf {
-    let mut s = dest.as_os_str().to_owned();
-    s.push(".pixelperch-part");
-    PathBuf::from(s)
+    with_suffix(dest, ".part")
+}
+
+/// Where the pieces on disk are noted.
+pub fn ledger_of(dest: &Path) -> PathBuf {
+    with_suffix(dest, ".part.json")
+}
+
+/// Where a playlist's segments wait until they are joined.
+pub fn workspace_of(dest: &Path) -> PathBuf {
+    with_suffix(dest, ".hls")
+}
+
+/// Whether anything of ours already uses `dest`'s place.
+pub fn place_taken(dest: &Path) -> bool {
+    dest.exists() || partial_of(dest).exists() || ledger_of(dest).exists() || workspace_of(dest).exists()
 }
 
 /// A size as people read it: `950 KB`, `12.4 MB`, `1.25 GB`.
@@ -336,8 +458,6 @@ pub fn left_text(secs: f64) -> String {
 pub enum Stage {
     /// The link is being looked at.
     Looking,
-    /// Waiting for a click: large, unknown or runnable.
-    Asking,
     /// Waiting for a free place.
     Queued,
     Running,
@@ -357,20 +477,21 @@ impl Stage {
     }
 }
 
-/// Which waiting downloads to start now (indexes), so that at most
-/// `MAX_RUNNING` run; those added first go first. The list has the newest on top.
-pub fn to_start(stages: &[Stage]) -> Vec<usize> {
+/// Which waiting downloads to start now (indexes), so that at most `most`
+/// run; those added first go first. The list has the newest on top. A lower
+/// limit lets running ones finish.
+pub fn to_start(stages: &[Stage], most: usize) -> Vec<usize> {
     let running = stages.iter().filter(|s| **s == Stage::Running).count();
-    let free = MAX_RUNNING.saturating_sub(running);
+    let free = most.saturating_sub(running);
     stages.iter().enumerate().rev().filter(|(_, s)| **s == Stage::Queued).map(|(i, _)| i).take(free).collect()
 }
 
 /// How far the list is, from 0 to 1: the mean of each download's own part,
-/// finished ones as whole. Those still asked about don't count.
+/// finished ones as whole. Failed ones don't count.
 pub fn list_progress(items: &[(Stage, u64, u64)]) -> Option<f32> {
     let counted: Vec<f32> = items
         .iter()
-        .filter(|(s, ..)| !matches!(s, Stage::Asking | Stage::Failed(_)))
+        .filter(|(s, ..)| !matches!(s, Stage::Failed(_)))
         .map(|(s, got, total)| match s {
             Stage::Done => 1.0,
             _ if *total > 0 => (*got as f32 / *total as f32).min(1.0),
@@ -385,7 +506,7 @@ mod tests {
     use super::*;
 
     fn pre(name: &str, size: u64) -> Preflight {
-        Preflight { url: "https://example.com/x".into(), name: name.into(), mime: None, size, ranges: true }
+        Preflight { url: "https://example.com/x".into(), name: name.into(), mime: None, size, ranges: true, hls: false }
     }
 
     #[test]
@@ -400,11 +521,9 @@ mod tests {
     }
 
     #[test]
-    fn large_unknown_and_runnable_files_are_asked_about_first() {
-        assert!(!pre("photo.jpg", 3_000_000).needs_asking());
-        assert!(pre("photo.jpg", 0).needs_asking(), "unknown size");
-        assert!(pre("film.mkv", LARGE).needs_asking());
-        assert!(pre("setup.EXE", 1000).needs_asking());
+    fn apps_and_installers_are_pointed_out() {
+        assert!(!pre("photo.jpg", 3_000_000).runnable());
+        assert!(pre("setup.EXE", 1000).runnable());
         let mut p = pre("download", 1000);
         p.mime = Some("application/x-msdownload".into());
         assert!(p.runnable());
@@ -449,20 +568,51 @@ mod tests {
     }
 
     #[test]
-    fn larger_files_get_more_connections_and_parts_cover_every_byte() {
-        assert_eq!(split(1000, true), vec![(0, 999)]);
-        assert_eq!(split(0, true), vec![(0, u64::MAX)]);
-        assert_eq!(split(100 * 1024 * 1024, false).len(), 1);
-        for size in [MIN_SPLIT, 10 * 1024 * 1024 + 3, 600 * 1024 * 1024 + 7] {
-            let parts = split(size, true);
-            assert_eq!(parts.len(), connections(size));
-            assert_eq!(parts[0].0, 0);
-            assert_eq!(parts.last().unwrap().1, size - 1);
-            for w in parts.windows(2) {
-                assert_eq!(w[0].1 + 1, w[1].0, "no gap, no overlap");
-            }
-        }
-        assert!(connections(1024 * 1024 * 1024) <= 6);
+    fn pieces_cover_every_byte_once() {
+        assert_eq!(piece_count(1), 1);
+        assert_eq!(piece_count(CHUNK), 1);
+        assert_eq!(piece_count(CHUNK + 1), 2);
+        let len = 3 * CHUNK + 5;
+        assert_eq!(piece_bytes(0, len), (0, CHUNK - 1));
+        assert_eq!(piece_bytes(3, len), (3 * CHUNK, len - 1));
+    }
+
+    #[test]
+    fn the_ledger_counts_what_is_on_disk_and_what_is_left() {
+        let len = 3 * CHUNK + 5;
+        let mut l = Ledger::new("https://a/b", len);
+        assert!(l.fits("https://a/b", len) && !l.fits("https://a/c", len) && !l.fits("https://a/b", len + 1));
+        l.done.insert(0);
+        l.done.insert(3);
+        l.partial.insert(1, 100);
+        assert_eq!(l.on_disk(), CHUNK + 5 + 100);
+        assert_eq!(l.pending(), vec![1, 2]);
+        assert!(!l.complete());
+        assert_eq!(l.runs(), vec![Run { start: 0, len: CHUNK + 100 }, Run { start: 3 * CHUNK, len: 5 }]);
+        let back: Ledger = serde_json::from_str(&serde_json::to_string(&l).unwrap()).unwrap();
+        assert_eq!(back, l, "kept as JSON");
+        l.done.insert(9);
+        assert!(!l.fits("https://a/b", len), "a piece that can't be there");
+    }
+
+    #[test]
+    fn playlists_are_known_by_address_or_type_and_named_after_their_folder() {
+        assert!(is_playlist("https://cdn.example.com/v/abc/index.M3U8?token=1", None));
+        assert!(is_playlist("https://cdn.example.com/stream", Some("application/vnd.apple.mpegurl")));
+        assert!(!is_playlist("https://example.com/a.mp4", Some("video/mp4")));
+        assert_eq!(hls_name("https://cdn.example.com/films/My%20Film/master.m3u8"), "My Film.mp4");
+        assert_eq!(hls_name("https://cdn.example.com/episode-3.m3u8"), "episode-3.mp4");
+        assert_eq!(hls_name("https://cdn.example.com/index.m3u8"), "index.mp4");
+    }
+
+    #[test]
+    fn a_rename_keeps_the_extension_when_none_is_typed() {
+        assert_eq!(renamed("Holiday", "IMG_1234.mp4"), Some("Holiday.mp4".into()));
+        assert_eq!(renamed("notes.txt", "a.pdf"), Some("notes.txt".into()));
+        assert_eq!(renamed("a/b", "x.zip"), Some("a-b.zip".into()));
+        assert_eq!(renamed("  ", "x.zip"), None);
+        assert_eq!(renamed(".hidden", "x.zip"), None);
+        assert_eq!(renamed("x", "x.zip"), None, "unchanged");
     }
 
     #[test]
@@ -486,20 +636,22 @@ mod tests {
     }
 
     #[test]
-    fn at_most_two_run_and_the_oldest_waiting_goes_first() {
+    fn at_most_the_limit_run_and_the_oldest_waiting_goes_first() {
         use Stage::*;
         // Newest on top.
-        assert_eq!(to_start(&[Queued, Queued, Queued]), vec![2, 1]);
-        assert_eq!(to_start(&[Queued, Running, Queued]), vec![2]);
-        assert_eq!(to_start(&[Queued, Running, Running]), Vec::<usize>::new());
-        assert_eq!(to_start(&[Queued, Paused, Done, Asking]), vec![0], "paused ones don't hold a place");
+        assert_eq!(to_start(&[Queued, Queued, Queued], 2), vec![2, 1]);
+        assert_eq!(to_start(&[Queued, Running, Queued], 2), vec![2]);
+        assert_eq!(to_start(&[Queued, Running, Running], 2), Vec::<usize>::new());
+        assert_eq!(to_start(&[Queued, Running, Running], 1), Vec::<usize>::new(), "a lower limit lets them finish");
+        assert_eq!(to_start(&[Queued, Queued, Running], 5), vec![1, 0]);
+        assert_eq!(to_start(&[Queued, Paused, Done], 2), vec![0], "paused ones don't hold a place");
     }
 
     #[test]
     fn the_list_progress_counts_finished_files_as_whole() {
         use Stage::*;
         assert_eq!(list_progress(&[]), None);
-        assert_eq!(list_progress(&[(Asking, 0, 0)]), None);
+        assert_eq!(list_progress(&[(Failed(Trouble::Disk), 0, 0)]), None);
         assert_eq!(list_progress(&[(Done, 0, 0), (Running, 50, 100)]), Some(0.75));
         assert_eq!(list_progress(&[(Running, 10, 0)]), Some(0.0), "unknown size");
     }
