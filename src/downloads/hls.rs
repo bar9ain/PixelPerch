@@ -20,7 +20,7 @@ use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::core::HSTRING;
 
 use super::engine::{free_or_same, send};
-use super::{BROWSER, News, Trouble, workspace_of};
+use super::{BROWSER, News, RETRIES, Trouble, wait_to_retry, workspace_of};
 use crate::events::EventSender;
 use crate::log;
 use crate::net::{self, Net};
@@ -122,27 +122,30 @@ fn resolve(base: &str, rel: &str) -> Option<String> {
     Uri::CreateWithRelativeUri(&HSTRING::from(base), &HSTRING::from(rel)).and_then(|u| u.AbsoluteUri()).ok().map(|u| u.to_string_lossy())
 }
 
-/// The bytes at `url`, asked for a few times.
-fn get(net: &Net, url: &str) -> Option<Vec<u8>> {
-    for attempt in 0..4 {
+/// The bytes at `url`, asked for `RETRIES` times more when that fails,
+/// unless `stopped` meanwhile.
+fn get(net: &Net, url: &str, stopped: &dyn Fn() -> bool) -> Option<Vec<u8>> {
+    for attempt in 0..=RETRIES {
+        if attempt > 0 && !wait_to_retry(stopped) {
+            return None;
+        }
         match net.bytes(url) {
             Ok(Some(b)) if !b.is_empty() => return Some(b),
             Ok(_) => {}
             Err(e) => log::debug(&format!("a segment failed: {e}")),
         }
-        std::thread::sleep(Duration::from_millis(500 * (attempt + 1)));
     }
     None
 }
 
 fn fetch(s: &Shared, run: u64) -> Answer {
     let net = Net::browser().map_err(|_| Some(Trouble::Unreachable))?;
-    let (url, text) = match media_playlist(&net, &s.url, 3)? {
+    let (url, text) = match media_playlist(&net, &s.url, 3, &|| stale(s, run))? {
         Playlist::Media(url, text) => (url, text),
-        Playlist::Separate => return join(s, run, Source::Remote(&s.url)),
+        Playlist::Separate => return join_remote(s, run, &s.url),
     };
     if text.contains("BYTERANGE") {
-        return join(s, run, Source::Remote(&url));
+        return join_remote(s, run, &url);
     }
     let (lines, resources) = rewrite(&text, |r| resolve(&url, r)).ok_or(Some(Trouble::BadPlaylist))?;
     let segments = resources.iter().filter(|r| r.segment).count();
@@ -176,13 +179,14 @@ fn fetch(s: &Shared, run: u64) -> Answer {
                     let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
                 }
                 let Ok(net) = Net::browser() else { return };
+                let stopped = || stale(s, run) || trouble.lock().unwrap().is_some();
                 loop {
-                    if stale(s, run) || trouble.lock().unwrap().is_some() {
+                    if stopped() {
                         return;
                     }
                     let Some(r) = queue.lock().unwrap().pop() else { return };
-                    let Some(bytes) = get(&net, &r.remote) else {
-                        *trouble.lock().unwrap() = Some(Trouble::Unreachable);
+                    let Some(bytes) = get(&net, &r.remote, &stopped) else {
+                        trouble.lock().unwrap().get_or_insert(Trouble::Unreachable);
                         return;
                     };
                     let bytes = if r.segment { unwrap_ts(&bytes) } else { &bytes[..] };
@@ -221,6 +225,22 @@ fn tell(s: &Shared, t: &Tally) {
 enum Source<'a> {
     Local(&'a Path),
     Remote(&'a str),
+}
+
+/// `join` from the server itself: a failure may be the connection's, so it
+/// is tried again as well, from the start.
+fn join_remote(s: &Shared, run: u64, url: &str) -> Answer {
+    let mut tries = 0;
+    loop {
+        let answer = join(s, run, Source::Remote(url));
+        if !matches!(answer, Err(Some(Trouble::JoinFailed))) || tries == RETRIES {
+            return answer;
+        }
+        tries += 1;
+        if !wait_to_retry(|| stale(s, run)) {
+            return Err(None);
+        }
+    }
 }
 
 /// ffmpeg joins into one MP4, the index up front, nothing encoded again.
@@ -305,8 +325,8 @@ enum Playlist {
 }
 
 /// The media playlist behind `url`, following a master to its best variant.
-fn media_playlist(net: &Net, url: &str, depth: u32) -> Result<Playlist, Option<Trouble>> {
-    let bytes = get(net, url).ok_or(Some(Trouble::Unreachable))?;
+fn media_playlist(net: &Net, url: &str, depth: u32, stopped: &dyn Fn() -> bool) -> Result<Playlist, Option<Trouble>> {
+    let bytes = get(net, url, stopped).ok_or(Some(Trouble::Unreachable))?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
     if !text.contains("#EXTM3U") {
         return Err(Some(Trouble::BadPlaylist));
@@ -321,7 +341,7 @@ fn media_playlist(net: &Net, url: &str, depth: u32) -> Result<Playlist, Option<T
         return Err(Some(Trouble::BadPlaylist));
     }
     let best = best_variant(&text).and_then(|v| resolve(url, &v)).ok_or(Some(Trouble::BadPlaylist))?;
-    media_playlist(net, &best, depth - 1)
+    media_playlist(net, &best, depth - 1, stopped)
 }
 
 fn separate_audio(text: &str) -> bool {

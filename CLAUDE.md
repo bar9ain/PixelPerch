@@ -336,7 +336,10 @@ at its own offset of `name.part` (`seek_write`) under one lock. A run number in
 that lock stops the threads of a paused or failed run, so a piece never gets two
 writers. The ledger (`name.part.json`, through `kept.rs`) is saved every two
 seconds and after each piece; a new job goes on from it when it fits the file.
-A ranged request that gets 200 means the file changed: it is not mixed. `hls.rs`
+A ranged request that gets 200 means the file changed: it is not mixed. Any other
+failure of the server or connection is tried `RETRIES` times more, a second apart
+(`wait_to_retry`, which a pause ends), before the row fails; progress starts the
+count again, but not for a server without parts, which begins at 0. `hls.rs`
 fetches a playlist's segments into `name.hls\` and has ffmpeg join them (found
 on `PATH` or where winget, scoop and Chocolatey put it); separate audio or byte
 ranges let ffmpeg read the playlist itself. `panel.rs` draws, and offers a

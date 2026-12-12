@@ -168,7 +168,9 @@ to open it. While the island is closed it shows how far the list is.
 
 An unfinished file is written as `name.part`, with `name.part.json` beside it
 saying which pieces are there, so a paused, failed or interrupted file goes on
-from where it was. Both are removed when you remove the row.
+from where it was. Both are removed when you remove the row. When
+the connection or the server fails, it is tried seven times more, a second
+apart, before the row says so.
 
 A video playlist (an `.m3u8` link) is fetched piece by piece and joined into one
 MP4 by [ffmpeg](https://ffmpeg.org), when it is installed (winget, scoop,

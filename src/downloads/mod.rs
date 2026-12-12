@@ -24,6 +24,21 @@ pub const CHUNK: u64 = 16 * 1024 * 1024;
 pub const MAX_LINK: usize = 2048;
 /// How long a copied link is offered on the island.
 pub const OFFER_MS: u64 = 8000;
+/// A failing download is tried this many times more before it says so.
+pub const RETRIES: u32 = 7;
+/// The pause before each of them, in tenths of a second.
+const RETRY_TENTHS: u32 = 10;
+
+/// Waits for the next try; false when `stopped` meanwhile (paused, removed).
+pub fn wait_to_retry(stopped: impl Fn() -> bool) -> bool {
+    for _ in 0..RETRY_TENTHS {
+        if stopped() {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    !stopped()
+}
 /// Some servers turn away a client that doesn't look like a browser.
 pub const BROWSER: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 

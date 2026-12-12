@@ -15,7 +15,7 @@ use windows::Storage::Streams::{DataReader, InputStreamOptions};
 use windows::Web::Http::HttpResponseMessage;
 use windows::core::HSTRING;
 
-use super::{Ledger, News, Preflight, Trouble, hls, hls_name, is_playlist, ledger_of, name_from_disposition, name_from_url, partial_of, piece_bytes, safe_name, total_from_range};
+use super::{Ledger, News, Preflight, RETRIES, Trouble, hls, hls_name, is_playlist, ledger_of, name_from_disposition, name_from_url, partial_of, piece_bytes, safe_name, total_from_range, wait_to_retry};
 use crate::events::{AppEvent, EventSender};
 use crate::net::{self, Net};
 use crate::{kept, log};
@@ -26,8 +26,6 @@ const PIECE: u32 = 256 * 1024;
 const TELL_EVERY: Duration = Duration::from_millis(150);
 /// The ledger is written at least this often while bytes come.
 const SAVE_EVERY: Duration = Duration::from_secs(2);
-/// A piece is given up after this many failures in a row without progress.
-const TRIES: u32 = 6;
 
 pub(super) fn send(tx: &EventSender, news: News) {
     tx.send(AppEvent::Download(news));
@@ -307,11 +305,13 @@ fn work_pieces(s: &Arc<Shared>, run: u64) {
 }
 
 /// Piece `i` from byte `from` to `to`. A broken connection is asked again
-/// from the byte it reached, after a growing pause.
+/// from the byte it reached; it is given up after `RETRIES` more tries in a
+/// row that brought nothing.
 fn fetch_piece(s: &Shared, run: u64, i: usize, mut from: u64, to: u64) -> Result<(), Stop> {
     let mut failures = 0;
     while from <= to {
         let before = from;
+        let mut trouble = Trouble::Unreachable;
         let got = ask(s, run, Some(&format!("bytes={from}-{to}")), |piece| {
             let room = (to + 1 - from).min(piece.len() as u64) as usize;
             write(s, run, Some(i), from, &piece[..room])?;
@@ -324,6 +324,7 @@ fn fetch_piece(s: &Shared, run: u64, i: usize, mut from: u64, to: u64) -> Result
             Ok(()) => {}
             Err(Stop::Again(t)) => {
                 log::debug(&format!("a download's connection broke ({t:?}), asking again"));
+                trouble = t;
             }
             Err(e) => return Err(e),
         }
@@ -331,14 +332,11 @@ fn fetch_piece(s: &Shared, run: u64, i: usize, mut from: u64, to: u64) -> Result
             failures = 0;
         }
         failures += 1;
-        if failures >= TRIES {
-            return Err(Stop::Again(Trouble::Unreachable));
+        if failures > RETRIES {
+            return Err(Stop::Fail(trouble));
         }
-        for _ in 0..failures * 10 {
-            if stale(s, run) {
-                return Err(Stop::Quiet);
-            }
-            std::thread::sleep(Duration::from_millis(100));
+        if !wait_to_retry(|| stale(s, run)) {
+            return Err(Stop::Quiet);
         }
     }
     Ok(())
@@ -358,8 +356,8 @@ fn ask(s: &Shared, run: u64, range: Option<&str>, mut take: impl FnMut(&[u8]) ->
         206 if range.is_some() => {}
         200..=299 if range.is_none() => {}
         200 => return Err(Stop::Fail(Trouble::Changed)),
-        408 | 429 | 500.. => return Err(Stop::Again(Trouble::of_status(status))),
-        _ => return Err(Stop::Fail(Trouble::of_status(status))),
+        // Even a refusal may pass: busy servers answer 403 or 404 at times.
+        _ => return Err(Stop::Again(Trouble::of_status(status))),
     }
     let stream = resp.Content().and_then(|c| c.ReadAsInputStreamAsync()).and_then(|op| op.join()).map_err(|_| Stop::Again(Trouble::Unreachable))?;
     let reader = DataReader::CreateDataReader(&stream).map_err(|_| Stop::Fail(Trouble::Unreachable))?;
@@ -452,16 +450,36 @@ fn complete(s: &Shared, run: u64, i: usize) {
     }
 }
 
-/// A server without parts: one connection, start to end.
+/// A server without parts: one connection, start to end. One that breaks
+/// begins again at the start, `RETRIES` times at most: progress doesn't
+/// count here, or a server that always breaks off would be asked for ever.
 fn stream(s: &Shared, run: u64) {
-    let mut at = 0;
-    let got = ask(s, run, None, |piece| {
-        write(s, run, None, at, piece)?;
-        at += piece.len() as u64;
-        Ok(true)
-    });
+    let mut failures = 0;
+    let got = loop {
+        let mut at = 0;
+        let got = ask(s, run, None, |piece| {
+            write(s, run, None, at, piece)?;
+            at += piece.len() as u64;
+            Ok(true)
+        });
+        let trouble = match got {
+            Ok(()) if s.length > 0 && at < s.length => Trouble::Unreachable,
+            Err(Stop::Again(t)) => t,
+            got => break got,
+        };
+        log::debug(&format!("a download broke ({trouble:?}), beginning again"));
+        failures += 1;
+        if failures > RETRIES {
+            break Err(Stop::Fail(trouble));
+        }
+        if !wait_to_retry(|| stale(s, run)) {
+            break Err(Stop::Quiet);
+        }
+        if let Err(e) = begin_again(s, run) {
+            break Err(e);
+        }
+    };
     match got {
-        Ok(()) if s.length > 0 && at < s.length => fail(s, run, Trouble::Unreachable),
         Ok(()) => {
             {
                 let mut inner = s.inner.lock().unwrap();
@@ -476,6 +494,20 @@ fn stream(s: &Shared, run: u64) {
         Err(Stop::Quiet) => {}
         Err(Stop::Again(t) | Stop::Fail(t)) => fail(s, run, t),
     }
+}
+
+/// Empties the file of a stream that broke.
+fn begin_again(s: &Shared, run: u64) -> Result<(), Stop> {
+    let mut inner = s.inner.lock().unwrap();
+    if inner.run != run || inner.over {
+        return Err(Stop::Quiet);
+    }
+    if let Some(Err(e)) = inner.file.as_ref().map(|f| f.set_len(0)) {
+        log::debug(&format!("emptying a download failed: {e}"));
+        return Err(Stop::Fail(Trouble::Disk));
+    }
+    inner.got = 0;
+    Ok(())
 }
 
 /// Stops this run with `t`. What is on disk stays for trying again.
@@ -557,6 +589,79 @@ mod tests {
         assert_eq!(file_name(None, "https://cdn/real.iso", "https://site/get?id=4"), "real.iso");
         assert_eq!(file_name(None, "https://cdn/obj/8f3a", "https://site/download"), "download", "no extension anywhere: the pasted one");
         assert_eq!(file_name(None, "https://site/download", "https://site/download"), "download");
+    }
+
+    /// A server on this PC that answers 503 to the first `bad` requests and
+    /// then sends `body`, whole or the part asked for. Counts the requests.
+    fn failing_server(bad: usize, body: &'static [u8], ranges: bool) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/file.bin", listener.local_addr().unwrap());
+        let count = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let seen = count.clone();
+        std::thread::spawn(move || {
+            for conn in listener.incoming() {
+                let Ok(mut conn) = conn else { return };
+                let asked = BufReader::new(&conn).lines().map_while(Result::ok).take_while(|l| !l.is_empty()).count();
+                if asked == 0 {
+                    continue;
+                }
+                let n = seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let (status, body) = if n < bad { ("503 Busy", &b""[..]) } else if ranges { ("206 Partial Content", body) } else { ("200 OK", body) };
+                let eol = char::from(13).to_string() + "\n";
+                let head = [format!("HTTP/1.1 {status}"), format!("Content-Length: {}", body.len()), "Connection: close".into(), String::new(), String::new()].join(&eol);
+                let _ = conn.write_all(head.as_bytes()).and_then(|()| conn.write_all(body));
+            }
+        });
+        (url, count)
+    }
+
+    /// What comes of a download from `failing_server`, how often it was
+    /// asked, and how long that took.
+    fn from_failing(name: &str, bad: usize, ranges: bool, hls: bool) -> (Result<Vec<u8>, Trouble>, usize, Duration) {
+        com();
+        let body = b"all of the file";
+        let (url, count) = failing_server(bad, body, ranges);
+        let work = std::env::temp_dir().join(format!("pixelperch-test-{name}"));
+        discard(&work);
+        let _ = std::fs::remove_file(&work);
+        let pre = Preflight { url, name: name.into(), mime: None, size: body.len() as u64, ranges, hls };
+        let (tx, rx) = EventSender::new(windows::Win32::Foundation::HWND(std::ptr::null_mut()));
+        let since = Instant::now();
+        let _job = Job::start(1, &pre, work.clone(), 1, tx);
+        let answer = loop {
+            if let AppEvent::Download(News::Done { answer, .. }) = rx.recv_timeout(Duration::from_secs(60)).expect("news") {
+                break answer;
+            }
+        };
+        let took = since.elapsed();
+        let got = answer.map(|p| {
+            let bytes = std::fs::read(&p).unwrap();
+            std::fs::remove_file(p).unwrap();
+            bytes
+        });
+        discard(&work);
+        (got, count.load(std::sync::atomic::Ordering::SeqCst), took)
+    }
+
+    #[test]
+    #[ignore = "waits half a minute"]
+    fn a_failing_server_is_asked_seven_more_times() {
+        for (name, ranges, hls) in [("pieces.bin", true, false), ("stream.bin", false, false), ("list.mp4", false, true)] {
+            let (got, asked, took) = from_failing(name, usize::MAX, ranges, hls);
+            assert!(got.is_err(), "{name}");
+            assert_eq!(asked, 8, "{name}: once, and seven times more");
+            assert!((7..10).contains(&took.as_secs()), "{name}: a second between them, took {took:?}");
+        }
+    }
+
+    #[test]
+    #[ignore = "waits a quarter of a minute"]
+    fn a_server_back_at_the_last_try_still_gives_the_file() {
+        for (name, ranges) in [("pieces-back.bin", true), ("stream-back.bin", false)] {
+            let (got, asked, _) = from_failing(name, 7, ranges, false);
+            assert_eq!((got.unwrap().as_slice(), asked), (&b"all of the file"[..], 8), "{name}");
+        }
     }
 
     /// Live check (run with --ignored): a real server is looked at. Nothing is saved.
